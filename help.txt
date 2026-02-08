@@ -1,0 +1,35 @@
+shrink-images-4-websites - Optimize images for websites
+
+USAGE:
+    ./shrink-images-4-websites [OPTIONS]
+
+OPTIONS:
+    --no-watermark         Skip adding watermark to images
+    --watermark TEXT       Add watermark text to images
+    --watermark-x NUM      Horizontal offset for watermark position (default: centered)
+    --watermark-y NUM      Vertical offset for watermark position (default: centered)
+    --help, -h             Show this help message
+
+DESCRIPTION:
+    This script optimizes images from the 'images' directory and saves them
+    to the 'images_optimized' directory. Images are:
+    - Automatically oriented
+    - Compressed to WebP format with 90% quality
+    - Resized to a maximum of 600x600 pixels (maintaining aspect ratio)
+    - Stripped of metadata
+
+    Either --no-watermark flag or --watermark with text must be provided.
+    If watermark text is provided (and --no-watermark is not set),
+    it will be rendered diagonally from the bottom-left to the top-right
+    of each image.
+
+REQUIREMENTS:
+    - ImageMagick must be installed
+    - Source images should be in the 'images' directory
+    - Destination directory 'images_optimized' must be empty or non-existent
+
+EXAMPLES:
+    ./shrink-images-4-websites --no-watermark
+    ./shrink-images-4-websites --watermark "Copyright 2024"
+    ./shrink-images-4-websites --watermark "Copyright 2024" --watermark-x 50 --watermark-y -30
+    ./shrink-images-4-websites -h

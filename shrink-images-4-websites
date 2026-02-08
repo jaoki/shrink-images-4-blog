@@ -1,25 +1,31 @@
 #!/bin/bash
 
-# Usage:
-#   ./shrink-images-4-websites (--no-watermark | --watermark "Watermark text")
-#
-# Options:
-#   --no-watermark         Skip adding watermark to images
-#   --watermark TEXT       Add watermark text to images
-#
-# Either --no-watermark flag or --watermark with text must be provided.
-# If watermark text is provided (and --no-watermark is not set),
-# it will be rendered diagonally from the bottom-left to the top-right
-# of each image.
+# Usage: ./shrink-images-4-websites [OPTIONS]
+# Run with --help for detailed usage information.
 
 set -euo pipefail
 
 no_watermark=false
 watermark_text=""
+watermark_x=""
+watermark_y=""
+
+# Get the directory where the script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HELP_FILE="$SCRIPT_DIR/help.txt"
 
 # Parse arguments
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --help|-h)
+      if [ -f "$HELP_FILE" ]; then
+        cat "$HELP_FILE"
+      else
+        echo "Error: Help file not found at $HELP_FILE" >&2
+        exit 1
+      fi
+      exit 0
+      ;;
     --no-watermark)
       no_watermark=true
       shift
@@ -28,14 +34,36 @@ while [ "$#" -gt 0 ]; do
       if [ "$#" -lt 2 ]; then
         echo "Error: --watermark requires a text argument." >&2
         echo "Usage: $0 (--no-watermark | --watermark \"Watermark text\")" >&2
+        echo "Run '$0 --help' for more information." >&2
         exit 1
       fi
       watermark_text="$2"
       shift 2
       ;;
+    --watermark-x)
+      if [ "$#" -lt 2 ]; then
+        echo "Error: --watermark-x requires a numeric argument." >&2
+        echo "Usage: $0 (--no-watermark | --watermark \"Watermark text\")" >&2
+        echo "Run '$0 --help' for more information." >&2
+        exit 1
+      fi
+      watermark_x="$2"
+      shift 2
+      ;;
+    --watermark-y)
+      if [ "$#" -lt 2 ]; then
+        echo "Error: --watermark-y requires a numeric argument." >&2
+        echo "Usage: $0 (--no-watermark | --watermark \"Watermark text\")" >&2
+        echo "Run '$0 --help' for more information." >&2
+        exit 1
+      fi
+      watermark_y="$2"
+      shift 2
+      ;;
     *)
       echo "Error: Unexpected argument: $1" >&2
       echo "Usage: $0 (--no-watermark | --watermark \"Watermark text\")" >&2
+      echo "Run '$0 --help' for more information." >&2
       exit 1
       ;;
   esac
@@ -45,6 +73,17 @@ done
 if [ "$no_watermark" = false ] && [ -z "$watermark_text" ]; then
   echo "Error: Either --no-watermark flag or --watermark with text must be provided." >&2
   echo "Usage: $0 (--no-watermark | --watermark \"Watermark text\")" >&2
+  echo "Run '$0 --help' for more information." >&2
+  exit 1
+fi
+
+# Validate watermark position values are numeric if provided
+if [ -n "$watermark_x" ] && ! [[ "$watermark_x" =~ ^-?[0-9]+$ ]]; then
+  echo "Error: --watermark-x must be a numeric value." >&2
+  exit 1
+fi
+if [ -n "$watermark_y" ] && ! [[ "$watermark_y" =~ ^-?[0-9]+$ ]]; then
+  echo "Error: --watermark-y must be a numeric value." >&2
   exit 1
 fi
 
@@ -91,8 +130,18 @@ for img in "$input_dir"/*; do
          -size "${wm_size}x${wm_size}"
          label:"$watermark_text"
          -rotate -25 \)
-      -gravity center -compose over -composite
     )
+    
+    # Add positioning options for composite
+    if [ -n "$watermark_x" ] || [ -n "$watermark_y" ]; then
+      # Use geometry positioning if x or y is specified
+      x_pos="${watermark_x:-0}"
+      y_pos="${watermark_y:-0}"
+      magick_cmd+=(-gravity center -geometry "+${x_pos}+${y_pos}" -compose over -composite)
+    else
+      # Default to center if no position specified
+      magick_cmd+=(-gravity center -compose over -composite)
+    fi
   fi
 
   # Add output file and execute
